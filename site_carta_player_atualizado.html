@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1b101d">
+<title>Uma carta para você ♡</title>
+
+<style>
+:root {
+  --page-bg: #1b101d;
+  --rose: #e8a5b8;
+  --rose-light: #f5c2d0;
+  --text-soft: #cdbac6;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; }
+body {
+  overflow: hidden;
+  background: var(--page-bg);
+  color: #fff2f5;
+  font-family: Georgia, serif;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#world {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #583047 0%, #342034 38%, #1b101d 78%);
+}
+canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+
+.interface { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.heading {
+  position: absolute;
+  top: max(32px, calc(var(--safe-top) + 22px));
+  left: 16px;
+  right: 16px;
+  text-align: center;
+  transition: opacity .8s ease, transform .8s ease;
+}
+.heading h1 {
+  font-size: clamp(23px, 5.8vw, 32px);
+  line-height: 1.12;
+  font-weight: normal;
+  letter-spacing: .3px;
+  text-shadow: 0 0 30px #e5a2bd55;
+}
+.heading p {
+  margin-top: 7px;
+  color: #d9aaba;
+  font-size: 9px;
+  letter-spacing: 2.2px;
+}
+
+/* Player musical: cartão retangular, elegante e integrado à paleta da carta */
+.footer {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: clamp(86px, 13vh, 126px);
+  width: min(390px, calc(100vw - 40px));
+  transform: translateX(-50%);
+  transition: opacity .8s ease, transform .8s ease;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.music-player {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 154px;
+  padding: 17px 19px 14px;
+  overflow: hidden;
+  border: 1px solid rgba(242,184,203,.32);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 9% 0%, rgba(231,157,184,.20), transparent 52%),
+    radial-gradient(ellipse at 100% 100%, rgba(117,68,99,.20), transparent 48%),
+    linear-gradient(145deg, rgba(67,43,62,.97), rgba(34,26,40,.985));
+  box-shadow: 0 17px 38px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.music-player::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0; left: 22px; right: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,225,235,.62), transparent);
+}
+.music-top { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.cover {
+  position: relative;
+  display: grid;
+  flex: 0 0 54px;
+  width: 54px; height: 54px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #87516b 0%, #d895ad 52%, #55344f 100%);
+  box-shadow: inset 0 0 20px rgba(255,255,255,.18), 0 6px 15px rgba(0,0,0,.24);
+}
+.cover::before {
+  content: "♫";
+  color: rgba(255,248,250,.97);
+  font: 29px Georgia, serif;
+  text-shadow: 0 2px 8px rgba(67,28,51,.35);
+  transform: translateY(-1px);
+}
+.cover::after {
+  content: "♡";
+  position: absolute; right: -5px; bottom: -5px;
+  display: grid; width: 20px; height: 20px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.38);
+  border-radius: 50%; background: #493044;
+  color: #f5c2d0; font: 12px Georgia, serif;
+}
+.track { flex: 1; min-width: 0; padding-right: 2px; }
+.track strong {
+  display: block; overflow: hidden;
+  color: #fff2f6; font: normal 1rem Georgia, serif;
+  letter-spacing: .08px; white-space: nowrap; text-overflow: ellipsis;
+}
+.track small {
+  display: block; margin-top: 5px;
+  color: #d9bdcb; font: .70rem Arial, sans-serif;
+  letter-spacing: .18px;
+}
+.play {
+  display: grid; flex: 0 0 43px;
+  width: 43px; height: 43px; place-items: center;
+  border: 1px solid rgba(255,245,248,.55); border-radius: 50%;
+  background: linear-gradient(145deg, #f7cbd8, #df94ad);
+  color: #402638; font: bold 1rem Arial, sans-serif;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 5px 15px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.5);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.play:active { transform: scale(.93); }
+.play:focus-visible, .time-row input:focus-visible { outline: 2px solid #f6c8d6; outline-offset: 3px; }
+.visualizer {
+  display: flex; height: 31px;
+  align-items: center; justify-content: center;
+  gap: 8px; margin: 11px 0 9px; padding: 0 10px;
+  border-top: 1px solid rgba(255,224,234,.09);
+  border-bottom: 1px solid rgba(255,224,234,.09);
+}
+.visualizer i {
+  display: block; flex: 0 0 5px; width: 5px; height: 27px;
+  border-radius: 8px;
+  background: linear-gradient(to top, #bd718f 0%, #e8a5b8 58%, #ffe0e9 100%);
+  box-shadow: 0 0 8px rgba(230,157,182,.30);
+  transform: scaleY(.13); transform-origin: center;
+  opacity: .58;
+}
+/* Seis barras com ritmos orgânicos, sem saltos bruscos */
+.music-player.playing .visualizer i { opacity: 1; animation: equalizer 1.05s ease-in-out infinite; }
+.music-player.playing .visualizer i:nth-child(1) { animation-duration: .92s; animation-delay: -.42s; }
+.music-player.playing .visualizer i:nth-child(2) { animation-duration: 1.18s; animation-delay: -.16s; }
+.music-player.playing .visualizer i:nth-child(3) { animation-duration: .82s; animation-delay: -.61s; }
+.music-player.playing .visualizer i:nth-child(4) { animation-duration: 1.24s; animation-delay: -.31s; }
+.music-player.playing .visualizer i:nth-child(5) { animation-duration: .98s; animation-delay: -.73s; }
+.music-player.playing .visualizer i:nth-child(6) { animation-duration: 1.12s; animation-delay: -.24s; }
+@keyframes equalizer {
+  0%, 100% { transform: scaleY(.16); opacity: .66; }
+  25% { transform: scaleY(.48); opacity: .86; }
+  52% { transform: scaleY(.94); opacity: 1; }
+  76% { transform: scaleY(.38); opacity: .82; }
+}
+.time-row {
+  display: flex; align-items: center; gap: 9px;
+  color: #d9c2ce; font: .67rem Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.time-row span { min-width: 29px; }
+.time-row span:last-child { text-align: right; }
+.time-row input {
+  flex: 1; -webkit-tap-highlight-color: transparent; touch-action: pan-x;
+  width: 100%; min-width: 0; height: 5px; margin: 0;
+  border-radius: 99px; accent-color: #e9a9bd; cursor: pointer;
+}
+.time-row input::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: rgba(246,216,228,.25); }
+.time-row input::-webkit-slider-thumb {
+  width: 12px; height: 12px; margin-top: -3.5px;
+  border: 2px solid #fff0f5; border-radius: 50%;
+  background: #e8a5b8; box-shadow: 0 1px 5px rgba(0,0,0,.35);
+  -webkit-appearance: none;
+}
+.time-row input::-moz-range-track { height: 5px; border-radius: 99px; background: rgba(246,216,228,.25); }
+.time-row input::-moz-range-thumb { width: 9px; height: 9px; border: 2px solid #fff0f5; border-radius: 50%; background: #e8a5b8; }
+.music-note-text { margin-top: 9px; color: #cdb5c4; font: .62rem Arial, sans-serif; line-height: 1.4; letter-spacing: .08px; text-align: center; }
+.music-error { display: none; margin-top: 8px; color: #ffc7d6; font: .68rem Arial, sans-serif; line-height: 1.4; text-align: center; }
+
+.hidden { opacity: 0 !important; pointer-events: none !important; }
+.heading.hidden { transform: translateY(-12px); }
+.footer.hidden { transform: translate(-50%, 12px); }
+
+#hint {
+  position: fixed;
+  bottom: 5vh;
+  left: 0;
+  width: 100%;
+  color: #e7c4d1;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity .8s;
+  pointer-events: none;
+}
+#hint.visible { opacity: .75; }
+
+#letterMessage {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(19, 10, 20, .80);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1s, visibility 1s;
+}
+#letterMessage.show { opacity: 1; visibility: visible; }
+.paperContent {
+  position: relative;
+  width: min(100%, 350px);
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 32px 24px;
+  color: #805064;
+  text-align: center;
+  line-height: 1.75;
+  background: linear-gradient(140deg, #fffaf2, #f4e5da);
+  border: 1px solid #e8d0c4;
+  box-shadow: 0 25px 90px #0009;
+  transform: translateY(35px) scale(.92);
+  transition: transform 1s;
+}
+#letterMessage.show .paperContent { transform: translateY(0) scale(1); }
+.paperContent::before { content: ""; position: absolute; inset: 9px; border: 1px solid #dfc3b7; pointer-events: none; }
+.paperContent .overline { margin-bottom: 16px; color: #ae7187; font-size: 10px; letter-spacing: 4px; }
+.paperContent h2 { margin-bottom: 16px; font-size: 25px; font-weight: normal; }
+.paperContent p { font-size: 14px; }
+.paperContent .flower { margin-top: 14px; font-size: 29px; }
+.closeHint { margin-top: 18px; color: #a77c8c; font-size: 10px; letter-spacing: 1px; }
+
+@media (max-width: 600px) {
+  .heading { top: max(30px, calc(var(--safe-top) + 20px)); left: 14px; right: 14px; }
+  .heading h1 { font-size: clamp(22px, 6vw, 28px); }
+  .heading p { margin-top: 6px; font-size: 8px; letter-spacing: 1.7px; }
+
+  /* Player sobe do rodapé e fica visualmente próximo da carta */
+  .footer {
+    width: min(390px, calc(100vw - 40px));
+    bottom: max(104px, calc(var(--safe-bottom) + 14vh));
+  }
+  .music-player { min-height: 150px; padding: 15px 16px 13px; border-radius: 21px; }
+  .cover { flex-basis: 51px; width: 51px; height: 51px; }
+  .track strong { font-size: .94rem; }
+  .track small { font-size: .66rem; }
+  .play { flex-basis: 41px; width: 41px; height: 41px; }
+  .visualizer { height: 29px; gap: 7px; margin: 9px 0 8px; }
+  .visualizer i { height: 25px; flex-basis: 5px; width: 5px; }
+  .music-note-text { font-size: .59rem; }
+
+  #letterMessage { padding: 18px 22px; }
+  .paperContent { max-width: 330px; padding: 28px 21px; }
+  .paperContent .overline { margin-bottom: 12px; font-size: 9px; letter-spacing: 3px; }
+  .paperContent h2 { margin-bottom: 12px; font-size: 23px; }
+  .paperContent p { font-size: 13px; line-height: 1.7; }
+  .paperContent .flower { margin-top: 11px; font-size: 25px; }
+  .closeHint { margin-top: 14px; font-size: 9px; }
+}
+
+@media (max-width: 380px) {
+  .footer { width: calc(100vw - 36px); }
+  .music-player { padding-left: 13px; padding-right: 13px; }
+  .visualizer { gap: 6px; }
+  .heading p { letter-spacing: 1.45px; }
+  .time-row { gap: 6px; }
+}
+
+@media (max-height: 720px) {
+  .heading { top: max(24px, calc(var(--safe-top) + 15px)); }
+  .footer { bottom: max(88px, calc(var(--safe-bottom) + 13vh)); }
+  .music-player { padding-top: 12px; padding-bottom: 10px; min-height: 0; }
+  .cover { width: 44px; height: 44px; flex-basis: 44px; }
+  .visualizer { height: 25px; margin: 7px 0 6px; }
+  .visualizer i { height: 22px; }
+  .music-note-text { display: none; }
+  #letterMessage { padding-top: 14px; padding-bottom: 14px; }
+  .paperContent { padding-top: 23px; padding-bottom: 23px; }
+  .paperContent .overline { margin-bottom: 10px; }
+  .paperContent h2 { margin-bottom: 10px; }
+  .paperContent .flower { margin-top: 8px; }
+  .closeHint { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-player.playing .visualizer i { animation-duration: 1.35s; }
+  * { scroll-behavior: auto !important; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="world"></div>
+
+
+<div class="interface">
+
+  <div class="heading" id="heading">
+    <h1>Uma pequena surpresa</h1>
+    <p>FEITA ESPECIALMENTE PARA VOCÊ</p>
+  </div>
+
+  <div class="footer" id="footer">
+    <div class="music-player" id="musicPlayer">
+    <div class="music-top">
+      <div class="cover"></div>
+      <div class="track">
+        <strong>Não Olhe Assim</strong>
+        <small>Leandro &amp; Leonardo</small>
+      </div>
+      <button class="play" id="playButton" type="button" aria-label="Reproduzir música">▶</button>
+    </div>
+
+    <audio id="romanticAudio" preload="metadata" src="assets/nao-olhe-assim.mp3"></audio>
+
+    <div class="visualizer" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <div class="time-row">
+      <span id="currentTime">0:00</span>
+      <input type="range" id="seek" min="0" max="0" value="0" step="1" aria-label="Progresso da música">
+      <span id="duration">0:00</span>
+    </div>
+
+    <p class="music-note-text">Não Olhe Assim — Leandro &amp; Leonardo. Toque para ouvir. ♡</p>
+    <p class="music-error" id="audioError" role="status" aria-live="polite">Não foi possível carregar a música. Confira o link direto do arquivo MP3.</p>
+    </div>
+  </div>
+
+</div>
+
+<div id="hint">TOQUE NA CARTA PARA FECHÁ-LA ♡</div>
+
+<div id="letterMessage">
+  <div class="paperContent">
+
+    <div class="overline">UMA CARTA ESPECIAL</div>
+
+    <h2>Para Eduarda ♡</h2>
+
+    <p>
+      Existem pessoas que possuem uma maneira
+      muito bonita de tornar os dias mais leves.
+      <br><br>
+      Às vezes, um sorriso, uma conversa ou
+      simplesmente um pequeno momento
+      conseguem deixar uma lembrança especial.
+      <br><br>
+      E hoje eu quis transformar um pouquinho
+      desse carinho em algo que você pudesse guardar.
+      <br><br>
+      Espero que seu dia seja tão bonito
+      quanto a delicadeza que existe em você.
+    </p>
+
+    <div class="flower">🌹</div>
+
+    <div class="closeHint">
+      TOQUE NA TELA PARA VOLTAR À CARTA
+    </div>
+
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+  }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from "three";
+import { gsap } from "gsap";
+
+// ======================================
+// CONFIGURAÇÃO DA CENA
+// ======================================
+
+const scene = new THREE.Scene();
+scene.background = null;
+scene.fog = new THREE.FogExp2("#241527", .035);
+
+const camera = new THREE.PerspectiveCamera(
+  36,
+  innerWidth / innerHeight,
+  .1,
+  100
+);
+
+camera.position.set(0, 0, 9);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: true
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+document.getElementById("world").appendChild(renderer.domElement);
+
+// ======================================
+// ILUMINAÇÃO
+// ======================================
+
+scene.add(new THREE.AmbientLight("#f5d9e4", 1.5));
+
+const keyLight = new THREE.DirectionalLight("#ffe5df", 3);
+keyLight.position.set(-3, 5, 6);
+scene.add(keyLight);
+
+const pinkLight = new THREE.PointLight("#ed8fb4", 25, 12);
+pinkLight.position.set(3, 2, 3);
+scene.add(pinkLight);
+
+const sideLight = new THREE.PointLight("#d68bb4", 15, 10);
+sideLight.position.set(-4, -1, 2);
+scene.add(sideLight);
+
+// ======================================
+// MATERIAIS
+// ======================================
+
+const envelopeMaterial = new THREE.MeshStandardMaterial({
+  color: "#d9b1bc",
+  roughness: .4,
+  metalness: .04
+});
+
+const darkPink = new THREE.MeshStandardMaterial({
+  color: "#bc8295",
+  roughness: .55
+});
+
+const waxMaterial = new THREE.MeshPhysicalMaterial({
+  color: "#a63859",
+  roughness: .25,
+  clearcoat: 1,
+  clearcoatRoughness: .15
+});
+
+const goldMaterial = new THREE.MeshStandardMaterial({
+  color: "#d6ae79",
+  metalness: .75,
+  roughness: .25
+});
+
+// ======================================
+// GRUPO PRINCIPAL
+// ======================================
+
+const floating = new THREE.Group();
+scene.add(floating);
+
+const envelope = new THREE.Group();
+floating.add(envelope);
+
+// Envelope com espessura
+const body = new THREE.Mesh(
+  new THREE.BoxGeometry(3.2, 2.25, .15),
+  envelopeMaterial
+);
+
+body.castShadow = true;
+body.receiveShadow = true;
+envelope.add(body);
+
+// ======================================
+// PAPEL INTERNO
+// ======================================
+
+const letter = new THREE.Group();
+
+letter.position.set(0, -.25, .10);
+envelope.add(letter);
+
+const letterBody = new THREE.Mesh(
+  new THREE.BoxGeometry(2.7, 1.8, .035),
+  new THREE.MeshStandardMaterial({
+    color: "#fff8ed",
+    roughness: .85
+  })
+);
+
+letter.add(letterBody);
+
+// Textura com escrita
+const paperCanvas = document.createElement("canvas");
+paperCanvas.width = 800;
+paperCanvas.height = 1100;
+
+const ctx = paperCanvas.getContext("2d");
+
+ctx.fillStyle = "#fff8ed";
+ctx.fillRect(0, 0, 800, 1100);
+
+ctx.strokeStyle = "#dfc5b8";
+ctx.lineWidth = 3;
+ctx.strokeRect(35,35,730,1030);
+
+ctx.fillStyle = "#a06a7e";
+ctx.textAlign = "center";
+
+ctx.font = "28px Georgia";
+ctx.fillText("ESCRITO COM CARINHO",400,220);
+
+ctx.font = "57px Georgia";
+ctx.fillText("Para você ♡",400,360);
+
+ctx.font = "29px Georgia";
+ctx.fillStyle = "#946e7b";
+ctx.fillText("Uma pequena lembrança",400,500);
+ctx.fillText("de alguém que deseja",400,560);
+ctx.fillText("ver você sorrir.",400,620);
+
+ctx.font = "70px Georgia";
+ctx.fillText("♡",400,790);
+
+const paperTexture = new THREE.CanvasTexture(paperCanvas);
+paperTexture.colorSpace = THREE.SRGBColorSpace;
+
+const letterFace = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.67,1.77),
+  new THREE.MeshStandardMaterial({
+    map: paperTexture,
+    roughness: .85
+  })
+);
+
+letterFace.position.z = .025;
+letter.add(letterFace);
+
+// ======================================
+// DOBRA FRONTAL DO ENVELOPE
+// ======================================
+
+function triangle(points, material) {
+
+  const geo = new THREE.BufferGeometry();
+
+  geo.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(points,3)
+  );
+
+  geo.setIndex([0,1,2]);
+  geo.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(
+    geo,
+    material
+  );
+
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  return mesh;
+}
+
+// Aba inferior
+const bottomFlap = triangle([
+  -1.6,-1.125,.105,
+   1.6,-1.125,.105,
+   0,-.05,.11
+], envelopeMaterial);
+
+envelope.add(bottomFlap);
+
+// Laterais
+const leftFlap = triangle([
+  -1.6,-1.125,.11,
+  -1.6,1.125,.11,
+  0,0,.12
+], darkPink);
+
+const rightFlap = triangle([
+  1.6,-1.125,.11,
+  1.6,1.125,.11,
+  0,0,.12
+], envelopeMaterial);
+
+envelope.add(leftFlap,rightFlap);
+
+// ======================================
+// ABA SUPERIOR ARTICULADA
+// ======================================
+
+const topPivot = new THREE.Group();
+
+topPivot.position.set(0,1.125,.14);
+envelope.add(topPivot);
+
+const topFlap = triangle([
+  -1.6,0,0,
+   1.6,0,0,
+   0,-1.35,.025
+], envelopeMaterial);
+
+topPivot.add(topFlap);
+
+// ======================================
+// CONTORNO DOURADO
+// ======================================
+
+const border = new THREE.Mesh(
+  new THREE.BoxGeometry(3.08,2.13,.012),
+  new THREE.MeshStandardMaterial({
+    color: "#d5b49a",
+    metalness: .45,
+    roughness: .5
+  })
+);
+
+border.position.z = -.083;
+envelope.add(border);
+
+// ======================================
+// SELO DE CERA
+// ======================================
+
+const seal = new THREE.Group();
+
+seal.position.set(0,.05,.22);
+envelope.add(seal);
+
+const wax = new THREE.Mesh(
+  new THREE.CylinderGeometry(.31,.34,.10,48),
+  waxMaterial
+);
+
+wax.rotation.x = Math.PI/2;
+wax.castShadow = true;
+seal.add(wax);
+
+// Coração em relevo
+const heartShape = new THREE.Shape();
+
+heartShape.moveTo(0,.15);
+heartShape.bezierCurveTo(-.5,.55,-.8,.05,0,-.45);
+heartShape.bezierCurveTo(.8,.05,.5,.55,0,.15);
+
+const heartGeo = new THREE.ExtrudeGeometry(
+  heartShape,
+  {
+    depth: .04,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    bevelSize: .025,
+    bevelThickness: .025
+  }
+);
+
+const heart = new THREE.Mesh(
+  heartGeo,
+  new THREE.MeshStandardMaterial({
+    color: "#f1b2c2",
+    roughness: .35
+  })
+);
+
+heart.rotation.x = 0;
+heart.position.set(0,0,.065);
+heart.scale.set(.36,.36,.36);
+seal.add(heart);
+
+// ======================================
+// DETALHES METÁLICOS
+// ======================================
+
+const ornament = new THREE.Mesh(
+  new THREE.TorusGeometry(.025,.009,8,24),
+  goldMaterial
+);
+
+ornament.position.set(0,.83,.115);
+envelope.add(ornament);
+
+// ======================================
+// PARTÍCULAS FLUTUANTES
+// ======================================
+
+const particles = new THREE.Group();
+scene.add(particles);
+
+const particleMaterial = new THREE.MeshBasicMaterial({
+  color: "#f7cadc",
+  transparent: true,
+  opacity: .75
+});
+
+const particleList = [];
+
+for(let i=0;i<45;i++) {
+
+  const particle = new THREE.Mesh(
+    new THREE.SphereGeometry(
+      .012 + Math.random()*.018,
+      8,8
+    ),
+    particleMaterial
+  );
+
+  particle.position.set(
+    (Math.random()-.5)*8,
+    (Math.random()-.5)*7,
+    -1 + Math.random()*2
+  );
+
+  particles.add(particle);
+  particleList.push(particle);
+}
+
+// ======================================
+// CONTROLE DE INTERAÇÃO
+// ======================================
+
+let isOpen = false;
+let animating = false;
+let baseScale = window.innerWidth < 600 ? 0.75 : 1;
+let baseY = window.innerWidth < 600 ? 0.66 : 0;
+floating.position.y = baseY;
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+const hitArea = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.1,3.2),
+  new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide
+  })
+);
+
+hitArea.position.z = .35;
+envelope.add(hitArea);
+
+function interact() {
+
+  if(animating) return;
+
+  if(!isOpen) {
+    openLetter();
+  } else {
+    closeLetter();
+  }
+}
+
+renderer.domElement.addEventListener("pointerdown",e => {
+
+  pointer.x = (e.clientX/innerWidth)*2-1;
+  pointer.y = -(e.clientY/innerHeight)*2+1;
+
+  raycaster.setFromCamera(pointer,camera);
+
+  const hits = raycaster.intersectObjects(
+    [hitArea, body, topFlap, bottomFlap],
+    false
+  );
+
+  if(hits.length) {
+    interact();
+  }
+
+});
+
+// ======================================
+// ANIMAÇÃO DE ABERTURA
+// ======================================
+
+function openLetter() {
+
+  animating = true;
+  isOpen = true;
+
+
+  document.getElementById("heading").classList.add("hidden");
+  document.getElementById("footer").classList.add("hidden");
+
+  // A câmera se aproxima da carta
+  gsap.to(camera.position,{
+    z: 7.3,
+    y: .15,
+    duration: 1.3,
+    ease: "power3.inOut"
+  });
+
+  // Carta se aproxima delicadamente
+  gsap.to(floating.scale,{
+    x:baseScale * 1.025,
+    y:baseScale * 1.025,
+    z:baseScale * 1.025,
+    duration:1,
+    ease:"power2.out"
+  });
+
+  // Selo se desfaz
+  gsap.to(seal.scale,{
+    x:0,
+    y:0,
+    z:0,
+    duration:.4,
+    delay:.2,
+    ease:"back.in"
+  });
+
+  // Aba abre
+  gsap.to(topPivot.rotation,{
+    x:Math.PI,
+    duration:1.15,
+    delay:.25,
+    ease:"power3.inOut"
+  });
+
+  // Carta emerge
+  gsap.to(letter.position,{
+    y:.55,
+    z:.24,
+    duration:1.4,
+    delay:.55,
+    ease:"power3.out"
+  });
+
+  // Carta se inclina para a frente
+  gsap.to(letter.rotation,{
+    x:-.06,
+    duration:1,
+    delay:1,
+    ease:"power2.out"
+  });
+
+  // Iluminação cresce
+  gsap.to(pinkLight,{
+    intensity:38,
+    duration:1.5
+  });
+
+  // Mensagem aparece depois da animação
+  setTimeout(()=>{
+
+    document.getElementById("letterMessage")
+      .classList.add("show");
+
+    document.getElementById("hint")
+      .classList.add("visible");
+
+    animating = false;
+
+  },2100);
+}
+
+// ======================================
+// ANIMAÇÃO DE FECHAMENTO
+// ======================================
+
+function closeLetter() {
+
+  animating = true;
+  document.getElementById("letterMessage")
+    .classList.remove("show");
+
+  document.getElementById("hint")
+    .classList.remove("visible");
+
+  setTimeout(()=>{
+
+    gsap.to(letter.position,{
+      y:-.25,
+      z:.10,
+      duration:1,
+      ease:"power3.inOut"
+    });
+
+    gsap.to(letter.rotation,{
+      x:0,
+      duration:.9
+    });
+
+    gsap.to(topPivot.rotation,{
+      x:0,
+      duration:1,
+      delay:.45,
+      ease:"power3.inOut"
+    });
+
+    gsap.to(seal.scale,{
+      x:1,
+      y:1,
+      z:1,
+      duration:.65,
+      delay:1.05,
+      ease:"back.out(2)"
+    });
+
+    gsap.to(floating.scale,{
+      x:baseScale,
+      y:baseScale,
+      z:baseScale,
+      duration:1
+    });
+
+    gsap.to(camera.position,{
+      z:9,
+      y:0,
+      duration:1.2,
+      ease:"power3.inOut"
+    });
+
+    gsap.to(pinkLight,{
+      intensity:25,
+      duration:1
+    });
+
+    setTimeout(()=>{
+
+      isOpen = false;
+      animating = false;
+
+      document.getElementById("heading")
+        .classList.remove("hidden");
+
+      document.getElementById("footer")
+        .classList.remove("hidden");
+
+    },1600);
+
+  },450);
+}
+
+// ======================================
+// TOQUE FORA DA CARTA PARA FECHAR
+// ======================================
+
+document.getElementById("letterMessage")
+.addEventListener("click",e=>{
+
+  if(e.target.id === "letterMessage") {
+    closeLetter();
+  }
+
+});
+
+// ======================================
+// PLAYER DE MÚSICA
+// ======================================
+
+const audio = document.getElementById("romanticAudio");
+const playButton = document.getElementById("playButton");
+const seek = document.getElementById("seek");
+const currentTimeLabel = document.getElementById("currentTime");
+const durationLabel = document.getElementById("duration");
+const musicCard = document.getElementById("musicPlayer");
+const audioError = document.getElementById("audioError");
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+
+function showAudioError(message) {
+  audioError.textContent = message;
+  audioError.style.display = "block";
+}
+function hideAudioError() { audioError.style.display = "none"; }
+function syncPlayState() {
+  const isPlaying = !audio.paused && !audio.ended;
+  playButton.textContent = isPlaying ? "Ⅱ" : "▶";
+  playButton.setAttribute("aria-label", isPlaying ? "Pausar música" : "Reproduzir música");
+  musicCard.classList.toggle("playing", isPlaying);
+}
+
+playButton.addEventListener("click", async (event) => {
+  event.stopPropagation();
+  if (audio.paused) {
+    try {
+      hideAudioError();
+      await audio.play();
+    } catch (error) {
+      syncPlayState();
+      showAudioError("Não foi possível reproduzir. Confira se o MP3 está na pasta assets do GitHub e se o nome do arquivo está correto.");
+      console.warn("Falha ao reproduzir o áudio:", error);
+    }
+  } else {
+    audio.pause();
+  }
+});
+
+audio.addEventListener("play", () => { syncPlayState(); hideAudioError(); });
+audio.addEventListener("playing", syncPlayState);
+audio.addEventListener("pause", syncPlayState);
+audio.addEventListener("ended", () => {
+  audio.currentTime = 0;
+  seek.value = "0";
+  currentTimeLabel.textContent = "0:00";
+  syncPlayState();
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+  durationLabel.textContent = formatTime(duration);
+  seek.max = String(Math.floor(duration));
+});
+audio.addEventListener("durationchange", () => {
+  if (Number.isFinite(audio.duration)) {
+    durationLabel.textContent = formatTime(audio.duration);
+    seek.max = String(Math.floor(audio.duration));
+  }
+});
+audio.addEventListener("timeupdate", () => {
+  currentTimeLabel.textContent = formatTime(audio.currentTime);
+  if (!seek.matches(":active") && document.activeElement !== seek) {
+    seek.value = String(Math.floor(audio.currentTime || 0));
+  }
+});
+audio.addEventListener("error", () => {
+  syncPlayState();
+  showAudioError("Não foi possível carregar o MP3. Verifique assets/nao-olhe-assim.mp3 no repositório.");
+});
+seek.addEventListener("input", () => {
+  if (Number.isFinite(audio.duration) && audio.duration > 0) {
+    audio.currentTime = Math.min(Math.max(0, Number(seek.value)), audio.duration);
+    currentTimeLabel.textContent = formatTime(audio.currentTime);
+  }
+});
+
+// ======================================
+// MOVIMENTO NATURAL DA CARTA
+// ======================================
+
+let pointerX = 0;
+let pointerY = 0;
+
+window.addEventListener("pointermove",e=>{
+
+  pointerX = (e.clientX/innerWidth-.5);
+  pointerY = (e.clientY/innerHeight-.5);
+
+});
+
+// ======================================
+// LOOP DE ANIMAÇÃO
+// ======================================
+
+const clock = new THREE.Clock();
+
+function animate() {
+
+  requestAnimationFrame(animate);
+
+  const t = clock.getElapsedTime();
+
+  if(!isOpen && !animating) {
+
+    // Flutuação delicada
+    floating.position.y =
+      baseY + Math.sin(t*1.15)*.075;
+
+    // Inclinação suave
+    floating.rotation.z =
+      Math.sin(t*.65)*.025;
+
+    floating.rotation.y =
+      Math.sin(t*.5)*.035;
+
+    // Coração pulsa
+    const pulse =
+      1+Math.sin(t*2.5)*.035;
+
+    if(seal.scale.x > .5) {
+      seal.scale.set(pulse,pulse,pulse);
+    }
+  }
+
+  // Pequena resposta ao movimento do usuário
+  if(!isOpen) {
+
+    floating.rotation.y +=
+      (pointerX*.10-floating.rotation.y)*.008;
+
+    floating.rotation.x +=
+      (-pointerY*.08-floating.rotation.x)*.008;
+  }
+
+  // Partículas
+  particleList.forEach((p,i)=>{
+
+    p.position.y +=
+      Math.sin(t*.5+i)*.0008;
+
+    p.position.x +=
+      Math.sin(t*.3+i)*.0003;
+
+  });
+
+  renderer.render(scene,camera);
+}
+
+animate();
+
+// ======================================
+// RESPONSIVIDADE
+// ======================================
+
+function resize() {
+
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+
+  // Mantém a carta confortável no celular
+  const narrow = innerWidth < 600;
+  baseScale = narrow ? (innerHeight < 720 ? 0.70 : 0.75) : 1;
+  baseY = narrow ? (innerHeight < 720 ? 0.50 : 0.66) : 0;
+  floating.position.y = baseY;
+  const currentScale = isOpen ? baseScale * 1.025 : baseScale;
+  gsap.set(floating.scale, { x: currentScale, y: currentScale, z: currentScale });
+
+}
+
+window.addEventListener("resize",resize);
+resize();
+
+
+</script>
+
+</body>
+</html>
